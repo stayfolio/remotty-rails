@@ -58,7 +58,9 @@ class Remotty::Users::RegistrationsController < Devise::RegistrationsController
         message_key = update_needs_confirmation?(resource, prev_unconfirmed_email) ?
           :update_needs_confirmation : :updated
 
-        sign_in resource_name, resource, :bypass => true, :store => false
+        # Devise 의 sign_in(..., bypass: true) 는 deprecated 이고, 그 경고가 Rails 8.0 에서 NoMethodError 가 된다(caller 문자열 배열을 넘김).
+        # bypass 분기와 같은 동작(warden 콜백 없이 세션에 저장)을 하는 bypass_sign_in 으로 바꾼다.
+        bypass_sign_in resource, scope: resource_name
 
         if message_key == :updated
           render json: resource
@@ -78,7 +80,7 @@ class Remotty::Users::RegistrationsController < Devise::RegistrationsController
         resource.update_with_password(account_update_params)
       else
         resource.use_password = true
-        resource.update_attributes(account_update_params)
+        resource.update(account_update_params) # update_attributes 는 Rails 6.1 에서 제거됐다
         clean_up_passwords resource
       end
 
